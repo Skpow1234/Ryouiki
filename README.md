@@ -3,6 +3,8 @@
 **領域** — *region / domain*  
 Focus and hit-region manager for the Chakai Stack. C17 static library.
 
+**Requires:** nothing for the core; optional `ryouiki_chakai` target (`RYOUIKI_WITH_CHAKAI`, default OFF) needs Chakai >= v0.1.0. See [docs/relations.md](docs/relations.md#requires).
+
 ## Documentation
 
 All project documentation lives in [`docs/`](docs/).
@@ -11,17 +13,23 @@ All project documentation lives in [`docs/`](docs/).
 |-----|----------------|
 | [docs/overview.md](docs/overview.md) | What the project is, in/out of scope, summary |
 | [docs/architecture.md](docs/architecture.md) | Suggested layout, API sketch, best approaches, tradeoffs |
-| [docs/relations.md](docs/relations.md) | Place in the stack and relation to other packages |
+| [docs/relations.md](docs/relations.md) | Requires table, place in the stack and relation to other packages |
+| [docs/contract.md](docs/contract.md) | Public headers, versioning, API stability |
 | [docs/tech-stack.md](docs/tech-stack.md) | Language (C17), build, platform and library choices |
 | [docs/milestones.md](docs/milestones.md) | Milestones M0-M3 and success metrics |
 | [docs/security.md](docs/security.md) | Security considerations and threat notes |
-| [docs/development.md](docs/development.md) | Build, test and run locally (Podman and native gcc), sibling dependencies |
+| [docs/development.md](docs/development.md) | Build, test and run locally (Podman and native gcc), dependency overrides |
+
+## Root files
+
+- `CHANGELOG.md` - release notes (versioning policy in [docs/contract.md](docs/contract.md#versioning))
+- `Containerfile` - Linux build/test image (Podman or Docker)
 
 ## How to reference these docs
 
 - **Inside this repo:** use relative links, e.g. `[architecture](docs/architecture.md)` from the root, or `[relations](relations.md)` between docs.
 - **To a section:** append the heading anchor, e.g. `docs/milestones.md#milestones`.
-- **From another project in `Foundation/`:** repos are siblings, so use `../Ryouiki/docs/<doc>.md`.
+- **From another project:** use plain text `Ryouiki/docs/<doc>.md` or the GitHub URL `https://github.com/Skpow1234/Ryouiki/blob/main/docs/<doc>.md`. Repos are independent; the sibling-folder layout under `Foundation/` is only a local convenience.
 - **In chat or commits:** use the short form `Ryouiki/docs/<doc>.md` (for example `Ryouiki/docs/tech-stack.md`).
 
 ## Tech stack at a glance

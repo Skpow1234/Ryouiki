@@ -1,27 +1,52 @@
 # Ryouiki - Relations
 
+## Requires
+
+| Dependency | Kind | Min version | Linked in | Used for |
+|------------|------|-------------|-----------|----------|
+| none (core) | - | - | core | Pure geometry and focus logic; Ryouiki defines its own rect, id and event structs |
+| Chakai | optional | v0.1.0 (M0) | optional target `ryouiki_chakai` (option `RYOUIKI_WITH_CHAKAI`, default OFF) | Routing key/mouse msgs to the focused region and translating Chakai message types |
+
+This table is the only place dependencies are stated authoritatively; other docs
+point here. The core target `ryouiki` builds and unit-tests with nothing fetched.
+
+---
+
+## Layering rules
+
+| Core `ryouiki` may use | Optional `ryouiki_chakai` may also use | Must not (anywhere) |
+|------------------------|----------------------------------------|---------------------|
+| C standard library only; own rect/id/event structs | Chakai message types (tag pinned via `CHAKAI_TAG`) | Kuchi; raw console; Irodori; Ishidatami; Toi |
+
+- Chakai message types never appear in the core headers; they live only in the optional glue target.
+- Ryouiki does not require Ishidatami. Apps/Toi register Ishidatami regions into Ryouiki (informational).
+- A debug overlay drawn with Irodori is not a dependency; it is recorded as an open item in [contract.md](contract.md#open-items).
+
+---
+
 ## Place in the stack
 
 ```text
-apps / Toi / Ishidatami
+ consumers (informational, not a promise)
+   apps / Toi  (register Ishidatami regions into Ryouiki)
            │
-        Ryouiki   ← you are here
-           │
-        Chakai   (message routing)
+        Ryouiki   ← you are here (core: no upstream)
+           ┆
+           ┆  optional glue target `ryouiki_chakai`
+           ▼  (RYOUIKI_WITH_CHAKAI=ON, default OFF)
+    Chakai   (upstream, optional: message routing)
 ```
-
-| May depend on | Must not |
-|---------------|----------|
-| Chakai message types / app conventions | Kuchi; raw console; Irodori (optional only if you draw debug overlays later) |
 
 ---
 
 ## Relation to other packages
 
+Consumer rows are informational, not a promise.
+
 | Package | Relationship |
 |---------|----------------|
-| **Chakai** | Routes msgs using focus/hit |
-| **Ishidatami** | Registers one region per interactive stone |
-| **Toi** | Fields as regions |
-| **Kuchi** | May emit mouse events upward; Ryouiki does not call it |
-| **Todomari** | Optional animated focus cue later |
+| **Chakai** | Upstream, optional: `ryouiki_chakai` routes msgs using focus/hit. The core does not need it |
+| **Ishidatami** | Informational: apps/Toi register one region per interactive stone; Ishidatami does not link Ryouiki |
+| **Toi** | Informational: fields as regions |
+| **Kuchi** | None: may emit mouse events upward through Chakai; Ryouiki does not call it |
+| **Todomari** | Informational: optional animated focus cue later |

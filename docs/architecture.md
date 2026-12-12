@@ -9,13 +9,23 @@ ryouiki/
     ryouiki_registry.c
     ryouiki_focus.c
     ryouiki_hit.c
+    ryouiki_chakai.c          # optional glue (RYOUIKI_WITH_CHAKAI)
   tests/
     hit_test.c
     focus_cycle.c
+    mouse_path.c
   examples/focus_two_widgets.c
+  cmake/Dependencies.cmake    # only Chakai, only when RYOUIKI_WITH_CHAKAI=ON
+  docs/
   CMakeLists.txt
+  CHANGELOG.md
+  Containerfile
+  .gitignore
   README.md
 ```
+
+No `tests/fakes/`: the core has no upstream, so there is nothing to fake. The glue
+header name is an open item (see [contract.md](contract.md#open-items)).
 
 ---
 
@@ -48,7 +58,8 @@ focus + hit results to dispatch.
 4. **Clear each frame vs retain** — pick one policy and document it (clear/rebuild is simpler).
 5. **Z-order simple** — last added wins on overlap until you need real layers.
 6. **Optional** — Ishidatami can ship with manual focus before Ryouiki exists.
-7. **Debug overlay later** — optional Irodori outline mode; keep out of core MVP.
+7. **Debug overlay later** — optional Irodori outline mode; keep out of core MVP (not a dependency; see [contract.md](contract.md#open-items)).
+8. **Own structs** — rects, ids and mouse events are Ryouiki's own; Chakai message types appear only in the optional `ryouiki_chakai` glue.
 
 ---
 

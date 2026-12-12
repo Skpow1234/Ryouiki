@@ -3,20 +3,131 @@
 How to build, test and run Ryouiki locally. The commands assume the project
 has a `CMakeLists.txt` (see [architecture.md](architecture.md) for the planned layout).
 
-## Dependencies on sibling projects
+## Quick start (this repo only)
 
-Ryouiki needs: **Chakai (message conventions only)**.
+Clone only this repo; nothing else is needed. The core has no dependencies, so
+nothing is fetched by default.
 
-All projects live side by side in `Foundation/` and are separate repos. Sibling
-projects are expected at `../<Name>` relative to this repo. Ryouiki must also
-build and test on its own without any sibling project wherever the line above says "none" or "optional".
+```powershell
+git clone https://github.com/Skpow1234/Ryouiki.git
+cd Ryouiki
 
-Ryouiki is geometry/focus logic and is mostly testable without a terminal.
+# native gcc (MinGW)
+cmake -S . -B build-win -G "MinGW Makefiles"
+cmake --build build-win
+ctest --test-dir build-win -L unit --output-on-failure
 
-## Option A - Podman (Linux, gcc)
+# native MSVC (Developer PowerShell for VS)
+cmake -S . -B build-msvc
+cmake --build build-msvc
+ctest --test-dir build-msvc -L unit -C Debug --output-on-failure
+
+# Podman (Linux, gcc)
+podman build -t ryouiki-dev -f Containerfile .
+podman run --rm -it -v "${PWD}:/work/Ryouiki" -w /work/Ryouiki ryouiki-dev bash
+# inside: cmake -S . -B build-linux -G Ninja && cmake --build build-linux && ctest --test-dir build-linux -L unit --output-on-failure
+```
+
+Use a separate build folder per environment (`build-win`, `build-linux`,
+`build-msvc`) so CMake caches do not clash.
+
+---
+
+## Dependencies
+
+See [relations.md#requires](relations.md#requires). Summary: the core requires nothing;
+Chakai is an optional dependency of the optional target `ryouiki_chakai`.
+
+By default (`RYOUIKI_WITH_CHAKAI=OFF`) nothing is fetched. With the option ON, Chakai is
+fetched by git tag via CMake FetchContent (planned `cmake/Dependencies.cmake`):
+
+```cmake
+# cmake/Dependencies.cmake  (only evaluated when RYOUIKI_WITH_CHAKAI=ON)
+include(FetchContent)
+set(CHAKAI_TAG "main" CACHE STRING "Chakai git tag to fetch (use a vX.Y.Z tag once released)")
+FetchContent_Declare(chakai
+  GIT_REPOSITORY https://github.com/Skpow1234/Chakai.git
+  GIT_TAG        ${CHAKAI_TAG})
+FetchContent_MakeAvailable(chakai)   # provides Chakai::chakai
+```
+
+- `CHAKAI_TAG` is the CACHE variable that pins the version. Min required: v0.1.0 (M0).
+- Bootstrap rule: until the first Chakai tag exists, the default pin is `main` (temporary; switch to the tag as soon as it exists).
+- Enable the optional target: `-DRYOUIKI_WITH_CHAKAI=ON` (default OFF).
+
+---
+
+## Working on several repos at once
+
+The Foundation folder is only a local convenience for having repos side by side;
+nothing in this repo requires it.
+
+To build against a local Chakai checkout instead of the fetched tag, use CMake's
+built-in override (only meaningful with `RYOUIKI_WITH_CHAKAI=ON`):
+
+```powershell
+# native
+cmake -S . -B build-win -G "MinGW Makefiles" -DRYOUIKI_WITH_CHAKAI=ON -DFETCHCONTENT_SOURCE_DIR_CHAKAI=../Chakai
+
+# inside Podman (mount the parent folder: -v <Foundation>:/work)
+cmake -S . -B build-linux -G Ninja -DRYOUIKI_WITH_CHAKAI=ON -DFETCHCONTENT_SOURCE_DIR_CHAKAI=/work/Chakai
+```
+
+Offline: add `-DFETCHCONTENT_FULLY_DISCONNECTED=ON` together with the override.
+
+Keep personal overrides in `CMakeUserPresets.json` (gitignored):
+
+```json
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "local-chakai",
+      "generator": "MinGW Makefiles",
+      "binaryDir": "${sourceDir}/build-win",
+      "cacheVariables": {
+        "RYOUIKI_WITH_CHAKAI": "ON",
+        "FETCHCONTENT_SOURCE_DIR_CHAKAI": "../Chakai"
+      }
+    }
+  ]
+}
+```
+
+Release flow: tag the upstream (Chakai) -> bump `CHAKAI_TAG` here -> run the integration tests.
+
+---
+
+## Standalone mode
+
+Everything in the core works alone: clone, configure, `ctest -L unit`. No upstream is
+needed for the core, so there are no fakes and no network access.
+
+| Tier (CTest label) | Tests | Needs |
+|--------------------|-------|-------|
+| `unit` | Hit tests (z-order by registration), focus cycle, mouse path, all using Ryouiki's own structs (`tests/hit_test.c`, `tests/focus_cycle.c`, mouse path test) | Nothing: no terminal, no network, no fakes |
+| `integration` | `examples/focus_two_widgets.c` running inside a real Chakai app | `RYOUIKI_WITH_CHAKAI=ON` and a real tty |
+
+### Fakes
+
+| Fake | Replaces upstream behavior | Minimal subset | Planned path |
+|------|----------------------------|----------------|--------------|
+| none | - | - | - |
+
+There is no upstream behavior to fake; the optional Chakai glue is covered by the `integration` tier.
+
+What it offers downstream (informational, not a promise): a pure geometry/focus core that
+consumers can unit-test headlessly, with no terminal.
+
+Cannot run in a plain container: the `integration` example (needs a real tty and Chakai);
+click-to-focus checks on Windows Terminal.
+
+---
+
+## Podman
 
 Run from the root of this repo in PowerShell. The parent folder is mounted so
-sibling projects are visible at `/work/<Name>`.
+sibling projects are visible at `/work/<Name>` (needed only for the local override flags).
 
 ```powershell
 # one-time: build the image
@@ -25,19 +136,23 @@ podman build -t ryouiki-dev -f Containerfile .
 # start a shell in the container (repo + siblings mounted)
 podman run --rm -it -v "$((Resolve-Path ..).Path):/work" -w /work/Ryouiki ryouiki-dev bash
 
-# inside the container
+# inside the container (core only)
 cmake -S . -B build-linux -G Ninja
 cmake --build build-linux
-ctest --test-dir build-linux --output-on-failure
-```
+ctest --test-dir build-linux -L unit --output-on-failure
 
-Use a separate build folder per environment (`build-linux` here, `build-win`
-natively) so CMake caches do not clash.
+# optional: with the Chakai glue, using a local checkout
+cmake -S . -B build-linux -G Ninja -DRYOUIKI_WITH_CHAKAI=ON -DFETCHCONTENT_SOURCE_DIR_CHAKAI=/work/Chakai
+```
 
 If the mount is empty, run `podman machine start` first and make sure the repo
 is under a folder shared with the Podman machine (`C:\Users\...` by default).
 
-## Option B - Native Windows with gcc (MinGW-w64)
+Ryouiki is geometry/focus logic and is mostly testable without a terminal.
+
+---
+
+## Native Windows (gcc / MSVC)
 
 Install a gcc toolchain (WinLibs build of MinGW-w64):
 
@@ -51,7 +166,7 @@ Open a new terminal so `gcc` is on `PATH`, then:
 gcc --version
 cmake -S . -B build-win -G "MinGW Makefiles"
 cmake --build build-win
-ctest --test-dir build-win --output-on-failure
+ctest --test-dir build-win -L unit --output-on-failure
 ```
 
 MSVC is also supported (see [tech-stack.md](tech-stack.md)); use the

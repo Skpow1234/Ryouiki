@@ -5,8 +5,8 @@
 | Choice | Recommendation |
 |--------|----------------|
 | Language | **C17** |
-| Build | CMake target `ryouiki` (static) |
+| Build | CMake target `ryouiki` (static), exported as `Ryouiki::ryouiki`; optional `ryouiki_chakai` (`RYOUIKI_WITH_CHAKAI`, default OFF) |
 | Containers | Podman (Linux gcc image via `Containerfile`); see [development.md](development.md) |
 | Test | Hit-test unit tests; focus cycle tests |
-| Deps | Minimal; Chakai msg tags only if needed |
-| Phase gate | After Ishidatami M2; optional in Phase 3 polish |
+| Deps | Core: none. Optional deps are fetched by tag via CMake FetchContent (see [development.md](development.md)) |
+| Requires | See [relations.md#requires](relations.md#requires) |

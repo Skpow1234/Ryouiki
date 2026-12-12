@@ -2,24 +2,59 @@
 
 ## Milestones
 
-### M0 — Registry + hit
+| Milestone | Release tag | Requires (upstream) |
+|-----------|-------------|---------------------|
+| M0 - Registry + hit | v0.1.0 | none |
+| M1 - Focus cycle | v0.2.0 | none |
+| M2 - Mouse path | v0.3.0 | none (core); optional `ryouiki_chakai` uses Chakai >= v0.1.0 |
+| M3 - Region API for form fields | v0.4.0 | none |
+
+### M0 — Registry + hit (release: v0.1.0)
+**Goal:** Register rectangles with stable IDs and hit-test points against them.
+**Deliverables:**
 - [ ] Add/clear rectangles
 - [ ] Hit test unit tests
 - [ ] Overlap policy documented
 
-### M1 — Focus cycle
+**Verify:** `ctest -L unit` passes (hit tests, including z-order by registration).
+**Requires:** none.
+
+### M1 — Focus cycle (release: v0.2.0)
+**Goal:** Keyboard focus moves between regions without a mouse.
+**Deliverables:**
 - [ ] set/next/prev focus
 - [ ] Example: list + input tab cycle without mouse
 - [ ] Blur/focus signaled to widgets
 
-### M2 — Mouse path
-- [ ] Chakai mouse move/click msgs (when Kuchi supports them)
+**Verify:** `ctest -L unit` passes (focus cycle); `examples/focus_two_widgets.c` tabs between two regions with the mouse disabled.
+**Requires:** none.
+
+### M2 — Mouse path (release: v0.3.0)
+**Goal:** Clicks and mouse moves resolve to regions and can move focus, with a graceful no-op when mouse is unavailable.
+**Deliverables:**
+- [ ] Chakai mouse move/click msgs (when Kuchi supports them) - the core takes Ryouiki's own mouse event struct; translating Chakai msgs lives in the optional `ryouiki_chakai` target
 - [ ] Click-to-focus on Windows Terminal
 - [ ] Graceful no-op when mouse unavailable
 
-### M3 — Toi integration
+**Verify:** `ctest -L unit` passes (mouse path with Ryouiki's own structs); click-to-focus checked manually on Windows Terminal via the `integration` example.
+**Requires:** none for the core. Optional `ryouiki_chakai` requires Chakai >= v0.1.0 (see [relations.md#requires](relations.md#requires)).
+
+### M3 — Region API for form fields (release: v0.4.0)
+**Goal:** The region API is suitable for registering form fields and documenting a keymap + click map.
+**Deliverables:**
 - [ ] Form fields register regions
 - [ ] Snapshot/docs for keymap + click map
+
+**Verify:** a documented example registers several form-field regions; `ctest -L unit` still passes.
+**Requires:** none.
+
+---
+
+## Suggested start
+
+Guidance, not a requirement: start Ryouiki when focus handling pain appears in
+Ishidatami/Toi work. Ryouiki does not require Ishidatami; apps/Toi register
+Ishidatami regions into Ryouiki, and widgets can hard-code focus order until then.
 
 ---
 

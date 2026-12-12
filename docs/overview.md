@@ -16,12 +16,15 @@ A **geometry + focus** layer that:
 1. Registers rectangular regions with stable IDs
 2. Tracks keyboard focus order (tab / explicit)
 3. Optionally hit-tests mouse coordinates → region ID
-4. Helps Chakai route messages to the focused widget
+4. Helps Chakai route messages to the focused widget (via the optional `ryouiki_chakai` glue target)
 5. Does **not** perform terminal I/O
 
 Keyboard focus must work **without** mouse. Mouse is additive.
 
-### In scope (after basic Ishidatami focus pain appears)
+Ryouiki is an independent repo, consumable by git tag. Its core requires nothing;
+see [relations.md#requires](relations.md#requires).
+
+### In scope
 
 | Area | Details |
 |------|---------|
