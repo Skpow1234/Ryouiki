@@ -3,9 +3,8 @@
 **領域** — *region / domain*  
 Focus and hit-region manager for the Chakai Stack. C17 static library.
 
-Inspiration (ideas only, not an API clone): **BubbleZone** — mouse/focus
-zones over a composed view. **Ryouiki** partitions the screen into domains:
-where focus lives, and what a click hits.
+**Ryouiki** partitions the screen into domains: where focus lives, and what a
+click hits.
 
 ---
 
@@ -39,7 +38,7 @@ see [relations.md#requires](relations.md#requires).
 - Full layout engine (flex/grid)
 - Pixel-perfect mouse on every terminal
 - Opening Kuchi / parsing VT (Chakai/Kuchi already did)
-- Cloning BubbleZone APIs
+- Copying another toolkit's API surface
 - Replacing widget-internal focus for MVP (widgets can hard-code order first)
 
 ---

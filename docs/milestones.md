@@ -74,3 +74,5 @@ Ishidatami regions into Ryouiki, and widgets can hard-code focus order until the
 2. Hit tests are fully unit-tested without a tty.
 3. Ishidatami demos can compile with Ryouiki off.
 4. No console headers in Ryouiki.
+
+Features beyond M3: see [roadmap.md](roadmap.md).
