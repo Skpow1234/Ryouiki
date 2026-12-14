@@ -9,6 +9,7 @@ ryouiki/
     ryouiki_registry.c        # M0 (v0.1.0): init, clear, add, remove, count, get
     ryouiki_hit.c             # M0 (v0.1.0): hit test
     ryouiki_focus.c           # M1 (v0.2.0): focus set/get, next/prev, blur/focus signaling
+    ryouiki_mouse.c           # M2 (v0.3.0): focus_at, mouse_event, mouse enable flag (set_skip lives in ryouiki_focus.c)
     ryouiki_internal.h        # internal helpers shared by the sources (not installed)
     ryouiki_chakai.c          # planned, optional glue (RYOUIKI_WITH_CHAKAI)
   tests/
@@ -20,10 +21,12 @@ ryouiki/
     focus_set.c               # M1 tests (also focus_cycle.c, focus_removal.c,
     focus_signal.c            #   focus_signal.c, property_focus.c; focus_log.h =
     focus_cycle.c             #   recording handler helper)
-    mouse_path.c              # planned (M2)
+    mouse_focus_at.c          # M2 tests (also mouse_event.c, mouse_skip.c, mouse_enabled.c,
+    mouse_signal.c            #   mouse_signal.c, focus_skip.c; mouse_util.h = event/overlap helpers)
   examples/
     hit_table.c               # M0: headless hit-test table + ASCII map
     focus_two_widgets.c       # M1: scripted Tab / Shift+Tab focus cycle (headless, CTest)
+    click_to_focus.c          # M2: scripted clicks with Ryouiki's own mouse event (headless, CTest)
   .github/workflows/ci.yml    # Ubuntu gcc -Werror (unit); Windows MSVC (unit)
   cmake/Dependencies.cmake    # planned: only Chakai, only when RYOUIKI_WITH_CHAKAI=ON
   docs/
@@ -55,6 +58,10 @@ RyouikiId ryouiki_focus_next(RyouikiStore *s);
 RyouikiId ryouiki_focus_prev(RyouikiStore *s);                /* added in M1 */
 int       ryouiki_set_focus_handler(RyouikiStore *s, RyouikiFocusFn fn, void *user); /* M1 */
 RyouikiId ryouiki_hit(const RyouikiStore *s, int col, int row); /* 0 = miss */
+RyouikiId ryouiki_focus_at(RyouikiStore *s, int col, int row);  /* M2: focus under a point */
+int       ryouiki_mouse_event(RyouikiStore *s, const RyouikiMouseEvent *ev); /* M2: click-to-focus */
+int       ryouiki_set_skip(RyouikiStore *s, RyouikiId id, int skip);          /* M2: not focusable by any path */
+int       ryouiki_set_mouse_enabled(RyouikiStore *s, int enabled);            /* M2, default on */
 ```
 
 Apps rebuild or update the store during `view` / layout pass; `update` uses
@@ -71,9 +78,18 @@ per store (`ryouiki_set_focus_handler`), always as BLUR(old) then GAIN(new) and 
 does not change. Removing the focused region moves focus to its successor; `clear` resets it. The
 handler runs after the store is updated and re-entrant mutation is rejected with
 `RYOUIKI_ERR_BUSY`. Keys are not part of the library: the app maps Tab / Shift+Tab to
-`ryouiki_focus_next` / `ryouiki_focus_prev` (see `examples/focus_two_widgets.c`). The focus-at-point
-helper is the M2 mouse path and is not implemented. Exact signatures, semantics and decisions are
-in [contract.md](contract.md#api-v020-m0-registry--hit-m1-focus).
+`ryouiki_focus_next` / `ryouiki_focus_prev` (see `examples/focus_two_widgets.c`). Exact signatures, semantics and decisions are
+in [contract.md](contract.md#api-v030-m0-registry--hit-m1-focus-m2-mouse-path).
+
+**Implemented in v0.3.0 (M2 core):** Ryouiki's own `RyouikiMouseEvent` (kind, button, col, row,
+mods). `ryouiki_focus_at` focuses the topmost non-skipped region under a point through the same
+focus transition as the keyboard (so the same BLUR/GAIN handler calls); `ryouiki_mouse_event` turns a
+primary-button press into that call and reports handled / not handled. A skipped region (set with
+`ryouiki_set_skip`) is not user-focusable by any path: Tab passes over it, `ryouiki_set_focus` refuses it
+(`RYOUIKI_ERR_SKIPPED`) and pointer focus falls through to the region below; a store-level mouse flag (default on) makes
+the event handler a no-op when the mouse is unavailable. `ryouiki_hit` stays purely geometric and
+independent of focus. The translation of upstream mouse messages (`ryouiki_chakai`) is deferred
+until those exist.
 
 ---
 

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(Ryouiki VERSION 0.2.0 LANGUAGES C)
+project(Ryouiki VERSION 0.3.0 LANGUAGES C)
 
 include(GNUInstallDirs)
 
@@ -50,7 +50,8 @@ endfunction()
 add_library(ryouiki STATIC
   src/ryouiki_registry.c
   src/ryouiki_hit.c
-  src/ryouiki_focus.c)
+  src/ryouiki_focus.c
+  src/ryouiki_mouse.c)
 add_library(Ryouiki::ryouiki ALIAS ryouiki)
 
 target_include_directories(ryouiki
@@ -96,6 +97,19 @@ if(RYOUIKI_BUILD_EXAMPLES)
     set_tests_properties(example.focus_two_widgets PROPERTIES
       LABELS unit
       PASS_REGULAR_EXPRESSION "focus sequence matches")
+  endif()
+
+  # Scripted click-to-focus with the mouse path (no terminal, own event struct).
+  add_executable(click_to_focus examples/click_to_focus.c)
+  target_link_libraries(click_to_focus PRIVATE ryouiki)
+  ryouiki_set_standard(click_to_focus)
+  ryouiki_set_warnings(click_to_focus)
+
+  if(RYOUIKI_BUILD_TESTS)
+    add_test(NAME example.click_to_focus COMMAND click_to_focus)
+    set_tests_properties(example.click_to_focus PROPERTIES
+      LABELS unit
+      PASS_REGULAR_EXPRESSION "click-to-focus sequence matches")
   endif()
 endif()
 

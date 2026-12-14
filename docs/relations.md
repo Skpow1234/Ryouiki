@@ -10,8 +10,10 @@
 This table is the only place dependencies are stated authoritatively; other docs
 point here. The core target `ryouiki` builds and unit-tests with nothing fetched.
 
-**Requires (v0.2.0 / M1): none** (unchanged since v0.1.0 / M0). Focus uses no key or terminal types;
-the example maps keys with its own tiny enum. Only the core exists at this tag: no `RYOUIKI_WITH_CHAKAI`
+**Requires (v0.3.0 / M2): none** (unchanged since v0.1.0 / M0). Focus and the mouse path use no key,
+mouse or terminal types from any other package: Ryouiki has its own mouse event struct, and the
+examples map keys and clicks with their own tiny enums/structs. Translating upstream mouse messages
+is deferred (see [milestones.md](milestones.md#m2--mouse-path-release-v030)). Only the core exists at this tag: no `RYOUIKI_WITH_CHAKAI`
 option, no `cmake/Dependencies.cmake` and no `ryouiki_chakai` target yet; they arrive later as an
 optional addition.
 

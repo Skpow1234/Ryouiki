@@ -2,9 +2,9 @@
 
 How to build, test and run Ryouiki locally. The commands assume the project
 has a `CMakeLists.txt` (see [architecture.md](architecture.md) for the layout). As of
-v0.2.0 (M1) the core is the region registry + hit test + focus cycle; the commands below are the
-ones that were actually run (in Podman; see [Verified (M1)](#verified-m1) and [Verified (M0)](#verified-m0)
-for what was and was not run).
+v0.3.0 (M2) the core is the region registry + hit test + focus cycle + mouse path; the commands below are the
+ones that were actually run (in Podman; see [Verified (M2)](#verified-m2), [Verified (M1)](#verified-m1) and
+[Verified (M0)](#verified-m0) for what was and was not run).
 
 CMake options: `RYOUIKI_WARNINGS_AS_ERRORS` (default OFF; CI turns it ON for gcc),
 `RYOUIKI_BUILD_TESTS` and `RYOUIKI_BUILD_EXAMPLES` (default ON only when Ryouiki is the
@@ -58,6 +58,20 @@ compiler on the development host, so native Windows/MSVC is only covered by CI.
 
 Run the headless example (prints a hit-test table and an ASCII map, no terminal needed):
 `/tmp/b/hit_table` inside the container.
+
+### Verified (M2)
+
+The same three configurations (Debug `-Werror`, Release `-Werror`, ASan+UBSan; commands under Verified (M0)) were run for v0.3.0:
+each reports `100% tests passed, 0 tests failed out of 184` (122 from M0/M1 + 61 mouse/skip unit cases in
+`mouse_focus_at`, `mouse_event`, `mouse_skip`, `mouse_enabled`, `mouse_signal` and `focus_skip` + the
+`example.click_to_focus` run). Temporarily removing the skip check from `ryouiki_focus_at` or from next/prev (on a
+throwaway copy) made unit tests fail, so the tests detect that class of bug. **Not run locally:** native
+Windows / MSVC (CI `windows-msvc` job only), clang, 32-bit, and anything with a real terminal or mouse:
+the click example is a scripted simulation with Ryouiki's own event struct, so click-to-focus on Windows
+Terminal is **not** verified.
+
+Run the scripted click example (prints every click, the resulting focus and the blur/focus events):
+`/tmp/b/click_to_focus` inside the container.
 
 ### Verified (M1)
 
@@ -146,8 +160,8 @@ needed for the core, so there are no fakes and no network access.
 
 | Tier (CTest label) | Tests | Needs |
 |--------------------|-------|-------|
-| `unit` | v0.1.0 (M0): registry add/remove/clear/errors, hit tests, overlap policy, integer edges, seeded randomized property test against a brute-force model, version macros, and the headless `examples/hit_table.c` run. v0.2.0 (M1): focus set/get (`focus_set.c`), next/prev/wrap (`focus_cycle.c`), removal and clear (`focus_removal.c`), blur/focus signaling and re-entrancy (`focus_signal.c`), seeded randomized focus test against a brute-force model (`property_focus.c`) and the headless `examples/focus_two_widgets.c` run (`tests/*.c`; one CTest entry per `TEST(...)` case, named `<file>.<case>`). Planned: mouse path | Nothing: no terminal, no network, no fakes |
-| `integration` | (planned, M2) a real Chakai app routing keys/mouse through the optional glue; the M1 `examples/focus_two_widgets.c` is headless and runs as a `unit` test | `RYOUIKI_WITH_CHAKAI=ON` and a real tty |
+| `unit` | v0.1.0 (M0): registry add/remove/clear/errors, hit tests, overlap policy, integer edges, seeded randomized property test against a brute-force model, version macros, and the headless `examples/hit_table.c` run. v0.2.0 (M1): focus set/get (`focus_set.c`), next/prev/wrap (`focus_cycle.c`), removal and clear (`focus_removal.c`), blur/focus signaling and re-entrancy (`focus_signal.c`), seeded randomized focus test against a brute-force model (`property_focus.c`) and the headless `examples/focus_two_widgets.c` run (`tests/*.c`; one CTest entry per `TEST(...)` case, named `<file>.<case>`). v0.3.0 (M2): focus at a point and boundaries/z-order (`mouse_focus_at.c`, with a seeded randomized test against a brute-force model), the click handler (`mouse_event.c`), skipped-region fall-through (`mouse_skip.c`), the mouse-disabled no-op (`mouse_enabled.c`), click blur/focus ordering and re-entrancy (`mouse_signal.c`), the skip flag on the keyboard path (`focus_skip.c`, with a seeded randomized next/prev test against a brute-force model) and the headless `examples/click_to_focus.c` run. Nothing in the unit tier needs a real mouse | Nothing: no terminal, no network, no fakes |
+| `integration` | (planned, deferred until Kuchi/Chakai expose mouse events) a real Chakai app routing keys/mouse through the optional glue; the M1 `examples/focus_two_widgets.c` is headless and runs as a `unit` test | `RYOUIKI_WITH_CHAKAI=ON` and a real tty |
 
 ### Fakes
 

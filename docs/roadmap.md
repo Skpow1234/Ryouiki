@@ -20,11 +20,13 @@ Dependencies are stated authoritatively in [relations.md#requires](relations.md#
 | Region registry on caller-provided storage, stable ids, add/remove/clear/get/count (v0.1.0) | [contract.md](contract.md#semantics) |
 | Hit test, later registration on top, half-open rectangles (v0.1.0) | [contract.md](contract.md#semantics) |
 | Focus cycle: set/next/prev in registration order, wrap-around, BLUR/GAIN handler (v0.2.0) | [contract.md](contract.md#focus-semantics-m1) |
-| Brute-force-model property tests for hit and focus (fixed seed) | `tests/property_hit.c`, `tests/property_focus.c` |
+| Mouse path core: own mouse event struct, `ryouiki_focus_at`, click-to-focus on primary press, skip flag honored by keyboard and pointer (`ryouiki_set_skip`, `RYOUIKI_ERR_SKIPPED`), mouse-enabled flag (v0.3.0) | [contract.md](contract.md#mouse-semantics-m2) |
+| Brute-force-model property tests for hit, focus and focus-at-point (fixed seed) | `tests/property_hit.c`, `tests/property_focus.c`, `tests/mouse_focus_at.c` |
 
-Planned inside M2/M3 and therefore **not** the subject of roadmap items: Ryouiki's own mouse event struct,
-click-to-focus, graceful no-op without mouse, the optional `ryouiki_chakai` translation of mouse msgs,
-form-field regions, and the keymap + click-map snapshot/docs. The mouse rows below start where M2 ends.
+Planned inside M2/M3 and therefore **not** the subject of roadmap items: the optional `ryouiki_chakai`
+translation of mouse msgs (deferred until Kuchi/Chakai expose mouse events), form-field regions, and the
+keymap + click-map snapshot/docs. Ryouiki's own mouse event struct, click-to-focus and the graceful
+no-op without mouse shipped in v0.3.0 (see above). The mouse rows below start where M2 ends.
 
 ---
 
@@ -35,8 +37,8 @@ form-field regions, and the keymap + click-map snapshot/docs. The mouse rows bel
 | Hover enter / leave events | Track the region under the pointer and signal LEAVE(old) then ENTER(new) through a handler, like the focus handler; no call when the region does not change | none | P1 | Planned |
 | Press / release / drag | Press captures the region, drag reports moves to it even outside its rectangle, release ends capture; builds on the M2 mouse event struct | none | P1 | Planned |
 | Wheel routing | Deliver wheel deltas to the region under the pointer (or the focused one by policy), skipping disabled regions | none | P2 | Planned |
-| Mouse event struct extensions | Modifiers, button set, wheel delta and click count on top of the M2 struct; all Ryouiki-owned, no Kuchi/Chakai types in the core | none | P2 | Idea |
-| Click-to-focus policy (found in review) | Focus on press or on release, whether a disabled or skipped region swallows the click (open item next to `ryouiki_focus_at`) | none | P2 | Idea |
+| Mouse event struct extensions | Button set (for drags), wheel delta and click count on top of the v0.3.0 struct (kind, button, col, row, mods already exist); all Ryouiki-owned, no Kuchi/Chakai types in the core | none | P2 | Idea |
+| Click-to-focus policy variants (found in review) | v0.3.0 (decided) focuses on primary press, a click on empty space does not blur, and a skipped region falls through. Open: a disabled region that absorbs the click without taking focus | none | P2 | Idea |
 | Chakai mouse glue extensions | Optional `ryouiki_chakai` translation of hover, drag and wheel runtime msgs into Ryouiki's events | Chakai mouse msgs (tag TBD; Chakai v0.1.0 is the glue minimum) | P2 | Idea |
 | Focus msgs from the glue (found in review) | Deliver focus changes as Chakai msgs instead of the callback; the core keeps the callback (open item) | Chakai >= v0.1.0 | P3 | Idea |
 
@@ -45,7 +47,7 @@ form-field regions, and the keymap + click-map snapshot/docs. The mouse rows bel
 | Feature | What it is / why | Needs | Priority | Status |
 |---------|------------------|-------|----------|--------|
 | Explicit tab order | Per-region tab index (additive `ryouiki_set_tab_index`) overriding registration order; ties keep registration order | none | P1 | Planned |
-| Skip / disabled flags | Regions that are visible but not focusable, and enabled/visible flags that hit test and focus both honor (open items in [contract.md](contract.md#open-items)) | none | P1 | Planned |
+| Skip / disabled flags | v0.3.0 added `ryouiki_set_skip` (honored by keyboard and pointer focus). Remaining: enabled/visible flags that hit test and focus both honor (open items in [contract.md](contract.md#open-items)) | none | P1 | Planned |
 | Focus scopes / groups | Nested containers: Tab cycles inside the active scope, a parent scope can move between children | none | P1 | Planned |
 | Focus trap for modals | A scope that keeps next/prev and hit inside itself until closed | none | P1 | Planned |
 | Restore focus on close | Remember the focused id when a scope opens and return to it on close, falling back to the successor if it was removed | none | P1 | Planned |
@@ -108,7 +110,7 @@ form-field regions, and the keymap + click-map snapshot/docs. The mouse rows bel
 ## Open questions
 
 - Do layers replace registration order as the z-order, or only refine it (layer first, then registration order)?
-- Are disabled regions invisible to hit test, or do they still absorb clicks without taking focus?
+- Are disabled regions invisible to hit test, or do they still absorb clicks without taking focus? (v0.3.0: `skip` regions are still hit by `ryouiki_hit` and are passed through by pointer focus, they do not absorb.)
 - Do scopes live inside the store (a scope id per region) or as a separate small type over a store?
 - Hover and capture state: stored in the store (like focus) or in a separate pointer-tracker type, so a store can stay read-only?
 - Which side owns region reporting: a callback the widget calls, or a table the widget returns?

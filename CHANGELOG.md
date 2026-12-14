@@ -5,6 +5,56 @@ All notable changes to Ryouiki are recorded here. Versions follow the policy in
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+Third code release (milestone M2 - Mouse path, core part). The core still has no dependencies.
+
+### Added
+- Ryouiki's own mouse event: `RyouikiMouseEvent` (`kind`, `button`, `col`, `row`, `mods`) with
+  `RyouikiMouseKind` (`RYOUIKI_MOUSE_MOVE` / `PRESS` / `RELEASE`), `RyouikiMouseButton`
+  (`RYOUIKI_BUTTON_NONE` / `PRIMARY` / `MIDDLE` / `SECONDARY`) and the `RYOUIKI_MOD_SHIFT` / `CTRL` /
+  `ALT` bits; no terminal or other-package types
+- `ryouiki_focus_at(store, col, row)`: focuses the topmost non-skipped region under a point (BLUR(old)
+  then GAIN(new) through the existing focus handler, no calls if unchanged); returns the focused id, or
+  none with focus unchanged on a miss
+- `ryouiki_mouse_event(store, event)`: a primary-button press moves focus like `ryouiki_focus_at` and
+  returns `RYOUIKI_MOUSE_HANDLED`; moves, releases, other buttons, misses and a disabled mouse return
+  `RYOUIKI_MOUSE_NOT_HANDLED` and never change focus; NULL arguments are `RYOUIKI_ERR_INVALID`, a call from
+  inside the focus handler is `RYOUIKI_ERR_BUSY`
+- `ryouiki_set_skip(store, id, skip)`: a skipped region is not user-focusable by any path: keyboard
+  next/prev pass over it, `ryouiki_set_focus` refuses it, and pointer focus falls through it to the next
+  non-skipped region below the point (policy documented in the contract). Skipping the focused region does
+  not blur it
+- New status code `RYOUIKI_ERR_SKIPPED` (-6): `ryouiki_set_focus` on a skipped region (focus unchanged)
+- `ryouiki_set_mouse_enabled` / `ryouiki_mouse_enabled`: store-level mouse flag, default on (also for a
+  zero-initialized store); while off, `ryouiki_mouse_event` is a no-op reporting "not handled"
+- Headless example `examples/click_to_focus.c` (scripted clicks, click-through label, disabled mouse), run
+  as a CTest test
+- 61 new unit tests (`mouse_focus_at`, `mouse_event`, `mouse_skip`, `mouse_enabled`, `mouse_signal`,
+  `focus_skip`, including seeded randomized tests of `ryouiki_focus_at` and of next/prev with skip flags
+  against brute-force models) plus the example run; 184 CTest entries in total
+
+### Changed
+- `RyouikiRegion` gained a trailing `int skip` field (0 after `ryouiki_add`, visible through
+  `ryouiki_get`) and `RyouikiStore` gained a private `mouse_off` field. Source compatible when regions are
+  created through `ryouiki_add` and stores through `ryouiki_init`; code that fills `RyouikiRegion` by hand
+  must set `skip`. No ABI promise (0.x: a minor bump may break)
+- **Behavior change (keyboard):** `ryouiki_focus_next` / `ryouiki_focus_prev` now skip regions marked with
+  `ryouiki_set_skip` (wrap-around included). When nothing can be focused (empty store or every region
+  skipped) they return `RYOUIKI_ID_NONE` and change nothing. Stores that never call `ryouiki_set_skip`
+  behave exactly as in 0.2.0. `ryouiki_set_focus` can now return `RYOUIKI_ERR_SKIPPED`
+- `ryouiki_hit`, `ryouiki_add` and the removal rule (the successor gets focus even if it is skipped) are
+  unchanged; `ryouiki_focus_at` is an explicit call and is not gated by the mouse flag (only
+  `ryouiki_mouse_event` is)
+- Version macros and `project(VERSION)` bumped to 0.3.0
+- Docs: contract (mouse semantics, decisions, open items), milestones, roadmap, architecture, development,
+  security, relations, README
+
+### Not done (deferred)
+- The optional `ryouiki_chakai` translation of upstream mouse messages: Chakai v0.3.0 has no mouse messages and
+  Kuchi has no mouse events. The milestone item stays unchecked
+- Click-to-focus on Windows Terminal: not verifiable here; the milestone item stays unchecked
+
 ## [0.2.0] - 2026-12-14
 
 Second code release (milestone M1 - Focus cycle). The core still has no dependencies.

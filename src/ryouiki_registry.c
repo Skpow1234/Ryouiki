@@ -30,6 +30,7 @@ int ryouiki_init(RyouikiStore *s, RyouikiRegion *storage, size_t capacity)
     s->on_focus = NULL;
     s->on_focus_user = NULL;
     s->in_handler = 0;
+    s->mouse_off = 0;
     return RYOUIKI_OK;
 }
 
@@ -71,6 +72,7 @@ int ryouiki_add(RyouikiStore *s, RyouikiId id, int x, int y, int w, int h)
     r->y = y;
     r->w = w;
     r->h = h;
+    r->skip = 0;
     s->count++;
     return RYOUIKI_OK;
 }

@@ -5,9 +5,11 @@ Focus and hit-region manager for the Chakai Stack. C17 static library.
 
 **Requires:** nothing for the core; optional `ryouiki_chakai` target (`RYOUIKI_WITH_CHAKAI`, default OFF) needs Chakai >= v0.1.0. See [docs/relations.md](docs/relations.md#requires).
 
-**Status:** v0.2.0 (M1): region registry (caller-provided storage, stable ids), hit testing
-(later registration is on top) and a keyboard focus cycle (set/next/prev, wrap-around, blur/focus
-callback). The mouse path and the Chakai glue are not implemented yet; see
+**Status:** v0.3.0 (M2 core): region registry (caller-provided storage, stable ids), hit testing
+(later registration is on top), a keyboard focus cycle (set/next/prev, wrap-around, blur/focus
+callback) and a mouse path with Ryouiki's own event struct (click-to-focus, skipped regions fall
+through and are skipped by Tab, graceful no-op when the mouse is disabled). Translating upstream mouse messages (the
+optional Chakai glue) and a Windows Terminal check are deferred; see
 [docs/milestones.md](docs/milestones.md).
 
 ```c
@@ -23,6 +25,15 @@ RyouikiId hit = ryouiki_hit(&store, 12, 6); /* 2; 0 means miss */
 ryouiki_focus_next(&store);                   /* Tab: focuses 1 (registration order) */
 ryouiki_focus_next(&store);                   /* Tab: focuses 2; the next Tab wraps to 1 */
 ryouiki_focus_prev(&store);                   /* Shift+Tab */
+
+/* Mouse: a primary-button press focuses the topmost non-skipped region under the pointer. */
+RyouikiMouseEvent click = { RYOUIKI_MOUSE_PRESS, RYOUIKI_BUTTON_PRIMARY, 12, 6, 0 };
+if (ryouiki_mouse_event(&store, &click) == RYOUIKI_MOUSE_HANDLED) {
+    /* focus is now 2; the focus handler saw BLUR(old) then GAIN(2) like for Tab */
+}
+ryouiki_set_mouse_enabled(&store, 0);         /* mouse unavailable: events are "not handled" */
+ryouiki_set_skip(&store, 1, 1);               /* region 1: Tab passes over it, clicks fall through it,
+                                                 ryouiki_set_focus(1) returns RYOUIKI_ERR_SKIPPED */
 ```
 
 ## Documentation
@@ -44,7 +55,7 @@ All project documentation lives in [`docs/`](docs/).
 ## Root files
 
 - `CMakeLists.txt` - static library `ryouiki` (alias `Ryouiki::ryouiki`), tests, example, install rules
-- `include/ryouiki/` - public headers; `src/` - implementation; `tests/` - unit tests; `examples/hit_table.c` / `examples/focus_two_widgets.c` - headless hit-test and Tab-focus demos
+- `include/ryouiki/` - public headers; `src/` - implementation; `tests/` - unit tests; `examples/hit_table.c` / `examples/focus_two_widgets.c` / `examples/click_to_focus.c` - headless hit-test, Tab-focus and click-to-focus demos
 - `.github/workflows/ci.yml` - CI (Ubuntu gcc `-Werror` and Windows MSVC, unit tests)
 - `CHANGELOG.md` - release notes (versioning policy in [docs/contract.md](docs/contract.md#versioning))
 - `Containerfile` - Linux build/test image (Podman or Docker)
