@@ -1,7 +1,13 @@
 # Ryouiki - Local development
 
 How to build, test and run Ryouiki locally. The commands assume the project
-has a `CMakeLists.txt` (see [architecture.md](architecture.md) for the planned layout).
+has a `CMakeLists.txt` (see [architecture.md](architecture.md) for the layout). As of
+v0.1.0 (M0) the core is the region registry + hit test; the commands below are the ones
+that were actually run (in Podman; see [Verified](#verified-m0) for what was and was not run).
+
+CMake options: `RYOUIKI_WARNINGS_AS_ERRORS` (default OFF; CI turns it ON for gcc),
+`RYOUIKI_BUILD_TESTS` and `RYOUIKI_BUILD_EXAMPLES` (default ON only when Ryouiki is the
+top-level project, so consumers that embed it build just the library).
 
 ## Quick start (this repo only)
 
@@ -30,6 +36,27 @@ podman run --rm -it -v "${PWD}:/work/Ryouiki" -w /work/Ryouiki ryouiki-dev bash
 
 Use a separate build folder per environment (`build-win`, `build-linux`,
 `build-msvc`) so CMake caches do not clash.
+
+### Verified (M0)
+
+Run inside the `ryouiki-dev` image (gcc 15, build trees in `/tmp` so the mounted repo stays clean):
+
+```powershell
+podman build -t ryouiki-dev -f Containerfile .
+# Debug + -Werror (the CONTRIBUTING.md command, build dir moved to /tmp)
+podman run --rm -v "${PWD}:/work/Ryouiki" -w /work/Ryouiki ryouiki-dev bash -c "cmake -S . -B /tmp/b -G Ninja -DRYOUIKI_WARNINGS_AS_ERRORS=ON && cmake --build /tmp/b && ctest --test-dir /tmp/b --output-on-failure"
+# Release + -Werror
+podman run --rm -v "${PWD}:/work/Ryouiki" -w /work/Ryouiki ryouiki-dev bash -c "cmake -S . -B /tmp/br -G Ninja -DCMAKE_BUILD_TYPE=Release -DRYOUIKI_WARNINGS_AS_ERRORS=ON && cmake --build /tmp/br && ctest --test-dir /tmp/br -L unit --output-on-failure"
+# AddressSanitizer + UndefinedBehaviorSanitizer
+podman run --rm -v "${PWD}:/work/Ryouiki" -w /work/Ryouiki ryouiki-dev bash -c "cmake -S . -B /tmp/bs -G Ninja -DCMAKE_BUILD_TYPE=Debug -DRYOUIKI_WARNINGS_AS_ERRORS=ON -DCMAKE_C_FLAGS='-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer' && cmake --build /tmp/bs && ctest --test-dir /tmp/bs --output-on-failure"
+```
+
+All three pass (70 CTest entries: 69 unit test cases plus the example run). The Windows
+(MSVC) job in `.github/workflows/ci.yml` was **not** run locally: there is no native C
+compiler on the development host, so native Windows/MSVC is only covered by CI.
+
+Run the headless example (prints a hit-test table and an ASCII map, no terminal needed):
+`/tmp/b/hit_table` inside the container.
 
 ---
 
@@ -105,7 +132,7 @@ needed for the core, so there are no fakes and no network access.
 
 | Tier (CTest label) | Tests | Needs |
 |--------------------|-------|-------|
-| `unit` | Hit tests (z-order by registration), focus cycle, mouse path, all using Ryouiki's own structs (`tests/hit_test.c`, `tests/focus_cycle.c`, mouse path test) | Nothing: no terminal, no network, no fakes |
+| `unit` | v0.1.0 (M0): registry add/remove/clear/errors, hit tests, overlap policy, integer edges, seeded randomized property test against a brute-force model, version macros, and the headless `examples/hit_table.c` run (`tests/*.c`; one CTest entry per `TEST(...)` case, named `<file>.<case>`). Planned: focus cycle (`tests/focus_cycle.c`), mouse path | Nothing: no terminal, no network, no fakes |
 | `integration` | `examples/focus_two_widgets.c` running inside a real Chakai app | `RYOUIKI_WITH_CHAKAI=ON` and a real tty |
 
 ### Fakes

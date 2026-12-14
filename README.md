@@ -5,6 +5,21 @@ Focus and hit-region manager for the Chakai Stack. C17 static library.
 
 **Requires:** nothing for the core; optional `ryouiki_chakai` target (`RYOUIKI_WITH_CHAKAI`, default OFF) needs Chakai >= v0.1.0. See [docs/relations.md](docs/relations.md#requires).
 
+**Status:** v0.1.0 (M0): region registry (caller-provided storage, stable ids) and hit testing
+(later registration is on top). Focus, mouse path and the Chakai glue are not implemented yet; see
+[docs/milestones.md](docs/milestones.md).
+
+```c
+#include "ryouiki/ryouiki.h"
+
+RyouikiRegion storage[16];
+RyouikiStore store;
+ryouiki_init(&store, storage, 16);
+ryouiki_add(&store, 1, 0, 0, 80, 24);   /* id, x, y, w, h */
+ryouiki_add(&store, 2, 10, 5, 20, 8);   /* on top of region 1 */
+RyouikiId hit = ryouiki_hit(&store, 12, 6); /* 2; 0 means miss */
+```
+
 ## Documentation
 
 All project documentation lives in [`docs/`](docs/).
@@ -22,6 +37,9 @@ All project documentation lives in [`docs/`](docs/).
 
 ## Root files
 
+- `CMakeLists.txt` - static library `ryouiki` (alias `Ryouiki::ryouiki`), tests, example, install rules
+- `include/ryouiki/` - public headers; `src/` - implementation; `tests/` - unit tests; `examples/hit_table.c` - headless hit-test demo
+- `.github/workflows/ci.yml` - CI (Ubuntu gcc `-Werror` and Windows MSVC, unit tests)
 - `CHANGELOG.md` - release notes (versioning policy in [docs/contract.md](docs/contract.md#versioning))
 - `Containerfile` - Linux build/test image (Podman or Docker)
 - `CONTRIBUTING.md` - rules: compile and test before pushing; at least 5 unit tests per feature (read it before contributing)

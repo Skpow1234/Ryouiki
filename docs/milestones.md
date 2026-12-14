@@ -12,12 +12,16 @@
 ### M0 — Registry + hit (release: v0.1.0)
 **Goal:** Register rectangles with stable IDs and hit-test points against them.
 **Deliverables:**
-- [ ] Add/clear rectangles
-- [ ] Hit test unit tests
-- [ ] Overlap policy documented
+- [x] Add/clear rectangles (plus `remove`; caller-provided storage, stable ids)
+- [x] Hit test unit tests
+- [x] Overlap policy documented (later registration is on top; see [contract.md](contract.md#semantics))
 
 **Verify:** `ctest -L unit` passes (hit tests, including z-order by registration).
 **Requires:** none.
+**Verified:** in Podman (gcc 15) with Debug `-Werror`, Release `-Werror` and ASan+UBSan: all 69 unit
+cases plus the `hit_table` example run pass (see [development.md](development.md#verified-m0)). **Not
+verified locally:** native Windows / MSVC (covered only by the CI `windows-msvc` job), other compilers
+(clang) and 32-bit targets.
 
 ### M1 — Focus cycle (release: v0.2.0)
 **Goal:** Keyboard focus moves between regions without a mouse.

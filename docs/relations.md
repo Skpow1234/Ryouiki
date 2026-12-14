@@ -10,6 +10,10 @@
 This table is the only place dependencies are stated authoritatively; other docs
 point here. The core target `ryouiki` builds and unit-tests with nothing fetched.
 
+**Requires (v0.1.0 / M0): none.** Only the core exists at this tag: no `RYOUIKI_WITH_CHAKAI`
+option, no `cmake/Dependencies.cmake` and no `ryouiki_chakai` target yet; they arrive later as an
+optional addition.
+
 ---
 
 ## Layering rules

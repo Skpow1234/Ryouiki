@@ -6,16 +6,23 @@
 ryouiki/
   include/ryouiki/ryouiki.h
   src/
-    ryouiki_registry.c
-    ryouiki_focus.c
-    ryouiki_hit.c
-    ryouiki_chakai.c          # optional glue (RYOUIKI_WITH_CHAKAI)
+    ryouiki_registry.c        # M0 (v0.1.0): init, clear, add, remove, count, get
+    ryouiki_hit.c             # M0 (v0.1.0): hit test
+    ryouiki_focus.c           # planned (M1)
+    ryouiki_chakai.c          # planned, optional glue (RYOUIKI_WITH_CHAKAI)
   tests/
-    hit_test.c
-    focus_cycle.c
-    mouse_path.c
-  examples/focus_two_widgets.c
-  cmake/Dependencies.cmake    # only Chakai, only when RYOUIKI_WITH_CHAKAI=ON
+    CMakeLists.txt            # one CTest entry per TEST(...) case, label `unit`
+    test_util.h               # tiny TEST()/CHECK helpers, seeded PRNG
+    registry_add.c            # M0 tests (also registry_remove.c, registry_errors.c,
+    hit_test.c                #   overlap_policy.c, edge_overflow.c, property_hit.c,
+    version.c                 #   version.c)
+    focus_cycle.c             # planned (M1)
+    mouse_path.c              # planned (M2)
+  examples/
+    hit_table.c               # M0: headless hit-test table + ASCII map
+    focus_two_widgets.c       # planned (M1, integration)
+  .github/workflows/ci.yml    # Ubuntu gcc -Werror (unit); Windows MSVC (unit)
+  cmake/Dependencies.cmake    # planned: only Chakai, only when RYOUIKI_WITH_CHAKAI=ON
   docs/
   CMakeLists.txt
   CHANGELOG.md
@@ -47,6 +54,12 @@ RyouikiId ryouiki_hit(const RyouikiStore *s, int col, int row); /* 0 = miss */
 
 Apps rebuild or update the store during `view` / layout pass; `update` uses
 focus + hit results to dispatch.
+
+**Implemented in v0.1.0 (M0):** `ryouiki_clear`, `ryouiki_add` and `ryouiki_hit` as sketched,
+plus `ryouiki_init` / `ryouiki_remove` / `ryouiki_count` / `ryouiki_get` and the concrete
+`RyouikiStore` / `RyouikiRegion` structs (the store works on caller-provided storage, so there
+is no hidden allocation). The focus functions are still only a sketch (M1). The exact
+signatures, semantics and decisions are in [contract.md](contract.md#api-v010--m0).
 
 ---
 
