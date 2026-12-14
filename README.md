@@ -5,8 +5,9 @@ Focus and hit-region manager for the Chakai Stack. C17 static library.
 
 **Requires:** nothing for the core; optional `ryouiki_chakai` target (`RYOUIKI_WITH_CHAKAI`, default OFF) needs Chakai >= v0.1.0. See [docs/relations.md](docs/relations.md#requires).
 
-**Status:** v0.1.0 (M0): region registry (caller-provided storage, stable ids) and hit testing
-(later registration is on top). Focus, mouse path and the Chakai glue are not implemented yet; see
+**Status:** v0.2.0 (M1): region registry (caller-provided storage, stable ids), hit testing
+(later registration is on top) and a keyboard focus cycle (set/next/prev, wrap-around, blur/focus
+callback). The mouse path and the Chakai glue are not implemented yet; see
 [docs/milestones.md](docs/milestones.md).
 
 ```c
@@ -18,6 +19,10 @@ ryouiki_init(&store, storage, 16);
 ryouiki_add(&store, 1, 0, 0, 80, 24);   /* id, x, y, w, h */
 ryouiki_add(&store, 2, 10, 5, 20, 8);   /* on top of region 1 */
 RyouikiId hit = ryouiki_hit(&store, 12, 6); /* 2; 0 means miss */
+
+ryouiki_focus_next(&store);                   /* Tab: focuses 1 (registration order) */
+ryouiki_focus_next(&store);                   /* Tab: focuses 2; the next Tab wraps to 1 */
+ryouiki_focus_prev(&store);                   /* Shift+Tab */
 ```
 
 ## Documentation
@@ -38,7 +43,7 @@ All project documentation lives in [`docs/`](docs/).
 ## Root files
 
 - `CMakeLists.txt` - static library `ryouiki` (alias `Ryouiki::ryouiki`), tests, example, install rules
-- `include/ryouiki/` - public headers; `src/` - implementation; `tests/` - unit tests; `examples/hit_table.c` - headless hit-test demo
+- `include/ryouiki/` - public headers; `src/` - implementation; `tests/` - unit tests; `examples/hit_table.c` / `examples/focus_two_widgets.c` - headless hit-test and Tab-focus demos
 - `.github/workflows/ci.yml` - CI (Ubuntu gcc `-Werror` and Windows MSVC, unit tests)
 - `CHANGELOG.md` - release notes (versioning policy in [docs/contract.md](docs/contract.md#versioning))
 - `Containerfile` - Linux build/test image (Podman or Docker)

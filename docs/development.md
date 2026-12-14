@@ -2,8 +2,9 @@
 
 How to build, test and run Ryouiki locally. The commands assume the project
 has a `CMakeLists.txt` (see [architecture.md](architecture.md) for the layout). As of
-v0.1.0 (M0) the core is the region registry + hit test; the commands below are the ones
-that were actually run (in Podman; see [Verified](#verified-m0) for what was and was not run).
+v0.2.0 (M1) the core is the region registry + hit test + focus cycle; the commands below are the
+ones that were actually run (in Podman; see [Verified (M1)](#verified-m1) and [Verified (M0)](#verified-m0)
+for what was and was not run).
 
 CMake options: `RYOUIKI_WARNINGS_AS_ERRORS` (default OFF; CI turns it ON for gcc),
 `RYOUIKI_BUILD_TESTS` and `RYOUIKI_BUILD_EXAMPLES` (default ON only when Ryouiki is the
@@ -57,6 +58,19 @@ compiler on the development host, so native Windows/MSVC is only covered by CI.
 
 Run the headless example (prints a hit-test table and an ASCII map, no terminal needed):
 `/tmp/b/hit_table` inside the container.
+
+### Verified (M1)
+
+The same three configurations (Debug `-Werror`, Release `-Werror`, ASan+UBSan; commands above) were run for v0.2.0:
+each reports `100% tests passed, 0 tests failed out of 122` (70 from M0 + 51 focus unit cases in
+`focus_set`, `focus_cycle`, `focus_removal`, `focus_signal` and `property_focus` + the
+`example.focus_two_widgets` run). Mutating the focus successor logic made the focus tests fail, so the
+tests do detect that class of bug. **Not run locally:** native Windows / MSVC (CI `windows-msvc`
+job only), clang, 32-bit. The focus example is scripted (a tiny own key enum, no terminal); no real
+keyboard was exercised.
+
+Run the scripted focus example (prints every Tab / Shift+Tab and the blur/focus events):
+`/tmp/b/focus_two_widgets` inside the container.
 
 ---
 
@@ -132,8 +146,8 @@ needed for the core, so there are no fakes and no network access.
 
 | Tier (CTest label) | Tests | Needs |
 |--------------------|-------|-------|
-| `unit` | v0.1.0 (M0): registry add/remove/clear/errors, hit tests, overlap policy, integer edges, seeded randomized property test against a brute-force model, version macros, and the headless `examples/hit_table.c` run (`tests/*.c`; one CTest entry per `TEST(...)` case, named `<file>.<case>`). Planned: focus cycle (`tests/focus_cycle.c`), mouse path | Nothing: no terminal, no network, no fakes |
-| `integration` | `examples/focus_two_widgets.c` running inside a real Chakai app | `RYOUIKI_WITH_CHAKAI=ON` and a real tty |
+| `unit` | v0.1.0 (M0): registry add/remove/clear/errors, hit tests, overlap policy, integer edges, seeded randomized property test against a brute-force model, version macros, and the headless `examples/hit_table.c` run. v0.2.0 (M1): focus set/get (`focus_set.c`), next/prev/wrap (`focus_cycle.c`), removal and clear (`focus_removal.c`), blur/focus signaling and re-entrancy (`focus_signal.c`), seeded randomized focus test against a brute-force model (`property_focus.c`) and the headless `examples/focus_two_widgets.c` run (`tests/*.c`; one CTest entry per `TEST(...)` case, named `<file>.<case>`). Planned: mouse path | Nothing: no terminal, no network, no fakes |
+| `integration` | (planned, M2) a real Chakai app routing keys/mouse through the optional glue; the M1 `examples/focus_two_widgets.c` is headless and runs as a `unit` test | `RYOUIKI_WITH_CHAKAI=ON` and a real tty |
 
 ### Fakes
 

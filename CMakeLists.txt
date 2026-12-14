@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(Ryouiki VERSION 0.1.0 LANGUAGES C)
+project(Ryouiki VERSION 0.2.0 LANGUAGES C)
 
 include(GNUInstallDirs)
 
@@ -49,7 +49,8 @@ endfunction()
 # ---------------------------------------------------------------------------
 add_library(ryouiki STATIC
   src/ryouiki_registry.c
-  src/ryouiki_hit.c)
+  src/ryouiki_hit.c
+  src/ryouiki_focus.c)
 add_library(Ryouiki::ryouiki ALIAS ryouiki)
 
 target_include_directories(ryouiki
@@ -68,7 +69,7 @@ if(RYOUIKI_BUILD_TESTS)
 endif()
 
 # ---------------------------------------------------------------------------
-# Examples (headless stdout demo; no terminal needed)
+# Examples (headless stdout demos; no terminal needed)
 # ---------------------------------------------------------------------------
 if(RYOUIKI_BUILD_EXAMPLES)
   add_executable(hit_table examples/hit_table.c)
@@ -82,6 +83,19 @@ if(RYOUIKI_BUILD_EXAMPLES)
     set_tests_properties(example.hit_table PROPERTIES
       LABELS unit
       PASS_REGULAR_EXPRESSION "all probes match")
+  endif()
+
+  # Scripted Tab / Shift+Tab focus cycle (no terminal, no mouse).
+  add_executable(focus_two_widgets examples/focus_two_widgets.c)
+  target_link_libraries(focus_two_widgets PRIVATE ryouiki)
+  ryouiki_set_standard(focus_two_widgets)
+  ryouiki_set_warnings(focus_two_widgets)
+
+  if(RYOUIKI_BUILD_TESTS)
+    add_test(NAME example.focus_two_widgets COMMAND focus_two_widgets)
+    set_tests_properties(example.focus_two_widgets PROPERTIES
+      LABELS unit
+      PASS_REGULAR_EXPRESSION "focus sequence matches")
   endif()
 endif()
 

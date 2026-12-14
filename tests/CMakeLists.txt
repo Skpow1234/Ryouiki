@@ -24,7 +24,8 @@ endfunction()
 
 foreach(test_name
     registry_add registry_remove registry_errors hit_test overlap_policy
-    edge_overflow property_hit version)
+    edge_overflow property_hit focus_set focus_cycle focus_removal focus_signal
+    property_focus version)
   ryouiki_add_test_file(${test_name})
 endforeach()
 

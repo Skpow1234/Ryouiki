@@ -26,12 +26,18 @@ verified locally:** native Windows / MSVC (covered only by the CI `windows-msvc`
 ### M1 — Focus cycle (release: v0.2.0)
 **Goal:** Keyboard focus moves between regions without a mouse.
 **Deliverables:**
-- [ ] set/next/prev focus
-- [ ] Example: list + input tab cycle without mouse
-- [ ] Blur/focus signaled to widgets
+- [x] set/next/prev focus (registration order, wrap-around; see [contract.md](contract.md#focus-semantics-m1))
+- [x] Example: list + input tab cycle without mouse (`examples/focus_two_widgets.c`, scripted Tab / Shift+Tab, headless)
+- [x] Blur/focus signaled to widgets (one optional callback per store: BLUR(old) then GAIN(new), none when focus is unchanged)
 
 **Verify:** `ctest -L unit` passes (focus cycle); `examples/focus_two_widgets.c` tabs between two regions with the mouse disabled.
 **Requires:** none.
+**Verified:** in Podman (gcc 15) with Debug `-Werror`, Release `-Werror` and ASan+UBSan: all 122 CTest
+entries pass (the 70 from M0, 51 new focus unit cases including a fixed-seed randomized test against
+a brute-force model, and the `focus_two_widgets` example run; see [development.md](development.md#verified-m1)).
+**Not verified locally:** native Windows / MSVC (covered only by the CI `windows-msvc` job), other
+compilers (clang) and 32-bit targets. The example is a scripted simulation: no real keyboard or
+terminal was involved (a real-terminal Tab check belongs to the optional Chakai glue, M2).
 
 ### M2 — Mouse path (release: v0.3.0)
 **Goal:** Clicks and mouse moves resolve to regions and can move focus, with a graceful no-op when mouse is unavailable.
